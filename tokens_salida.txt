@@ -1,7 +1,8 @@
 autonomia -> au-to-no-mia
 murcielago -> mur-cie-la-go
-teatro -> te-atr-o
+teatro -> te-a-tro
 ahorro -> a-ho-rro
 computadora -> com-pu-ta-do-ra
-ciencia -> cie-n-cia
-cancion -> can-cio-n
+ciencia -> cien-cia
+cancion -> can-cion
+día -> dí-a

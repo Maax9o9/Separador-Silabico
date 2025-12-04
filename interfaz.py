@@ -30,9 +30,19 @@ def procesar_archivo():
     salida = []
 
     for palabra in palabras:
+        palabra = palabra.strip()  # Eliminar espacios en blanco
+        if not palabra:  # Saltar líneas vacías
+            continue
+            
         resultado = separar_silabas(palabra)
-        tabla.insert("", tk.END, values=(palabra, resultado))
-        salida.append(f"{palabra} -> {resultado}")
+        
+        # Si la palabra contiene números o caracteres especiales, mostrar mensaje
+        if resultado is None:
+            tabla.insert("", tk.END, values=(palabra, "Inválida (números/caracteres especiales)"))
+            salida.append(f"{palabra} -> [INVALIDA]")
+        else:
+            tabla.insert("", tk.END, values=(palabra, resultado))
+            salida.append(f"{palabra} -> {resultado}")
 
     # guardar tokens_salida.txt
     with open("tokens_salida.txt", "w", encoding="utf-8") as f:

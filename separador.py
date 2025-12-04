@@ -5,6 +5,10 @@ VD = ["i", "u", "í", "ú"]
 DIGRAFOS = ["ch", "ll", "rr"]
 GRUPOS_CONSONANTICOS = ["pr","br","tr","dr","cr","gr","fr","fl","cl","gl","pl"]
 
+def es_palabra_valida(palabra):
+    """Verifica que la palabra solo contenga letras (sin números ni caracteres especiales)"""
+    return palabra.isalpha()
+
 def tipo_letra(c):
     if c.lower() in VF:
         return "VF"
@@ -13,75 +17,77 @@ def tipo_letra(c):
     return "C"
 
 def separar_silabas(palabra):
+    # Validar que la palabra solo contenga letras
+    if not es_palabra_valida(palabra):
+        return None
+    
     palabra = palabra.lower()
     silabas = []
     i = 0
 
     while i < len(palabra):
-        # Detectar dígrafos
-        if i + 1 < len(palabra) and palabra[i:i+2] in DIGRAFOS:
-            actual = palabra[i:i+2]
-            silabas.append(actual)
-            i += 2
-            continue
+        silaba = ""
 
-        silabas.append(palabra[i])
-        i += 1
+        # 1. Agregar consonantes iniciales
+        while i < len(palabra) and tipo_letra(palabra[i]) == "C":
+            silaba += palabra[i]
+            i += 1
 
-    # Segunda pasada aplicando reglas
-    resultado = []
-    i = 0
+        # 2. Agregar núcleo vocálico
+        if i < len(palabra) and tipo_letra(palabra[i]) in ["VF", "VD"]:
+            silaba += palabra[i]
+            primera_vocal = palabra[i]
+            i += 1
 
-    while i < len(silabas):
-        s = silabas[i]
+            # Agregar vocales adicionales (diptongos/hiatos)
+            while i < len(palabra) and tipo_letra(palabra[i]) in ["VF", "VD"]:
+                segunda_vocal = palabra[i]
 
-        # Reglas VV → Diptongo o Hiato
-        if i + 1 < len(silabas) and tipo_letra(s) in ["VF","VD"] and tipo_letra(silabas[i+1]) in ["VF","VD"]:
-            v1, v2 = s, silabas[i+1]
+                # Hiato: VF+VF
+                if primera_vocal in VF and segunda_vocal in VF:
+                    break
+                # Hiato: cualquier vocal acentuada
+                if primera_vocal in ["á", "é", "í", "ó", "ú"] or segunda_vocal in ["á", "é", "í", "ó", "ú"]:
+                    break
 
-            # Hiato: VF+VF o VD acentuada
-            if (v1 in VF and v2 in VF) or ("í" in (v1+v2)) or ("ú" in (v1+v2)):
-                resultado.append(v1 + "-")
+                # Diptongo: se añade a la sílaba actual
+                silaba += segunda_vocal
+                primera_vocal = segunda_vocal
                 i += 1
-            else:
-                resultado.append(v1 + v2 + "-")
-                i += 2
-            continue
 
-        # Regla V C V → la C se pasa a la vocal derecha
-        if (i + 2 < len(silabas)
-            and tipo_letra(s) in ["VF","VD"]
-            and tipo_letra(silabas[i+1]) == "C"
-            and tipo_letra(silabas[i+2]) in ["VF","VD"]):
+        # 3. Procesar consonantes finales
+        if i < len(palabra):
+            consonantes_count = 0
+            j = i
+            while j < len(palabra) and tipo_letra(palabra[j]) == "C":
+                consonantes_count += 1
+                j += 1
 
-            resultado.append(s + "-")
-            resultado.append(silabas[i+1])
-            i += 2
-            continue
+            # Si no hay vocal después, es final de palabra
+            if j >= len(palabra):
+                while i < len(palabra):
+                    silaba += palabra[i]
+                    i += 1
+            # Si hay consonante(s) y vocal después
+            elif consonantes_count > 0:
+                # Una consonante: va a siguiente sílaba
+                if consonantes_count == 1:
+                    pass
+                # Dos o más consonantes
+                else:
+                    grupo = palabra[i:i+2]
+                    # Grupo consonántico (br, pr, tr, etc.): ambas van a siguiente
+                    if grupo in GRUPOS_CONSONANTICOS:
+                        pass
+                    # Dígrafo doble (rr, ll, nn, ch): ambas van a siguiente sílaba
+                    elif grupo in ["rr", "ll", "nn", "ch"]:
+                        pass
+                    # Otras combinaciones: primera cierra
+                    else:
+                        silaba += palabra[i]
+                        i += 1
 
-        # Consonantes CCV
-        if (i + 2 < len(silabas)
-            and tipo_letra(s) == "C"
-            and tipo_letra(silabas[i+1]) == "C"
-            and tipo_letra(silabas[i+2]) in ["VF","VD"]):
+        if silaba:
+            silabas.append(silaba)
 
-            grupo = s + silabas[i+1]
-            if grupo in GRUPOS_CONSONANTICOS:
-                resultado.append(grupo + "-")
-            else:
-                resultado.append(s + "-")
-                resultado.append(silabas[i+1])
-            i += 2
-            continue
-
-        resultado.append(s)
-        i += 1
-
-    # Unir resultado final
-    final = "".join(resultado)
-
-    # Limpieza final
-    if final.endswith("-"):
-        final = final[:-1]
-
-    return final
+    return "-".join(silabas)

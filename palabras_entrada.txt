@@ -5,3 +5,4 @@ ahorro
 computadora
 ciencia
 cancion
+día
